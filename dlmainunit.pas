@@ -1,6 +1,8 @@
 ﻿(*
   ハーメルン小説ダウンローダー
 
+  3.11 2026/12/25 各話本文取得時に追加されたHTML構文を除去出来ていなかった不具合を修正した
+                  作品の進捗状況が完結でなくてもタイトルに完結の文字があると進捗状況を付加していなかった不具合を修正した
   3.1 2026/11/22  各話ページの前の話と次の話の<< >>がHTMLエンコードされたことに対応した
                   nvdllibをver1.4に更新した
   3.03 2026/09/15 本文中に<>で囲まれた語句を不要なHTMLタグとして削除していた不具合を修正した
@@ -354,7 +356,8 @@ begin
     shp.OnBeforeGetText := @ProcTags;
     shp.OnAfterGetText  := @AfterDecord;
     // 本文
-    body   := shp.Find('div', 'id', 'honbun');
+    //body   := shp.Find('div', 'id', 'honbun');
+    body   := shp.FindRegex('<div id="honbun".*?>', '</div>');
     // 前書き
     header := shp.FindRegex('<div id="maegaki">', '<div id="maegaki_open">');
     // 後書き
@@ -630,8 +633,8 @@ begin
       // titileに青空文庫タグが適用されないようにtitleを検索した後でhameln専用変換フィルタを登録する
       shp.OnBeforeGetText := @ProcTags;
       shp.OnAfterGetText  := @AfterDecord;
-      // タイトル名に"完結"が含まれていなければ先頭に小説の連載状況を追加する
-      if UTF8Pos('完結', title) = 0 then
+      // 作品タイトルに進捗状況を付加する
+      if ((NvStat = '【完結】') and (UTF8Pos('完結', title) = 0)) or (NvStat <> '【完結】') then
         title := NvStat + title;
       // R-18作品であればタイトル名先頭にR-18マークを付与する
       if Pos('※この作品はR-18です。', MainPage) > 1 then
